@@ -3,18 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>企業歴史図鑑 — 日本と世界の有名企業・老舗企業32社の創業と沿革</title>
+  <title>企業歴史図鑑 — 日本と世界の有名企業・老舗企業64社の創業と沿革</title>
   <meta
     name="description"
-    content="西暦578年の世界最古の企業・金剛組から、任天堂・トヨタ・ソニー、さらにApple・Google・NVIDIAまで。日本16社・世界16社の創業背景・社名の由来・沿革年表・公式YouTube埋め込み映像・4択クイズをまとめた企業歴史アーカイブサイトです。"
+    content="西暦578年の世界最古の企業・金剛組から、任天堂・トヨタ・ソニー・セイコー・富士フイルム、さらにApple・Google・NVIDIA・ASML・Teslaまで。日本32社・世界32社の計64社について、公式ロゴ・創業背景・社名の由来・沿革年表・公式YouTube埋め込み映像・4択クイズをまとめた企業歴史アーカイブサイトです。"
   />
-  <meta property="og:title" content="企業歴史図鑑 — 日本と世界の有名企業・老舗企業32社の創業と沿革" />
+  <meta property="og:title" content="企業歴史図鑑 — 日本と世界の有名企業・老舗企業64社の創業と沿革" />
   <meta
     property="og:description"
-    content="飛鳥時代からAI時代まで。日本と世界を変えた32社の創業秘話・転換点年表・公式チャンネル埋め込み映像をわかりやすく整理。"
+    content="飛鳥時代からAI・EV時代まで。日本32社・世界32社の公式ロゴ・創業秘話・転換点年表・公式チャンネル埋め込み映像をわかりやすく整理。"
   />
   <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://pg-darksan.github.io/company-history/" />
+  <meta property="og:url" content="https://company-history.hisator-notebook.com/" />
+  <link rel="canonical" href="https://company-history.hisator-notebook.com/" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -87,25 +88,25 @@
           世界を動かした会社の「はじまり」と転換点をたどる
         </h1>
         <p class="hero-lead">
-          飛鳥時代創業の世界最古の企業・金剛組から、日本の老舗・ものづくり企業、そして世界のテック・ブランド企業まで厳選32社を収録。すべての映像は各企業の公式YouTubeチャンネル埋め込みと公式沿革ページを参照しています。
+          飛鳥時代創業の世界最古の企業・金剛組から、日本の老舗・ものづくり企業、そして世界のテック・ブランド企業まで厳選64社を収録。ひと目でわかる公式ロゴ埋め込みとともに、各社の公式YouTubeチャンネル映像と公式沿革ページを参照できます。
         </p>
       </div>
 
       <div class="hero-stats" aria-label="アーカイブ収録統計">
         <div class="stat-tile">
-          <span class="stat-value" id="stat-total-companies">32社</span>
-          <span class="stat-label">日本16社・世界16社</span>
+          <span class="stat-value" id="stat-total-companies">64社</span>
+          <span class="stat-label" id="stat-region-split">日本32社・世界32社</span>
         </div>
         <div class="stat-tile">
           <span class="stat-value">578年〜</span>
           <span class="stat-label">最古の現存企業から現代</span>
         </div>
         <div class="stat-tile">
-          <span class="stat-value" id="stat-official-videos">29本</span>
+          <span class="stat-value" id="stat-official-videos">55本</span>
           <span class="stat-label">公式チャンネル埋め込み映像</span>
         </div>
         <div class="stat-tile">
-          <span class="stat-value" id="stat-quiz-count">24問</span>
+          <span class="stat-value" id="stat-quiz-count">40問</span>
           <span class="stat-label">創業・社名由来4択クイズ</span>
         </div>
       </div>
@@ -130,7 +131,7 @@
                 id="main-search-input"
                 class="search-input"
                 type="search"
-                placeholder="企業名・創業者・社名由来・製品名で検索（例：任天堂、豊田喜一郎、花札、CUDA、1886…）"
+                placeholder="企業名・創業者・社名由来・製品名で検索（例：任天堂、セイコー、ASML、花札、EUV、1886…）"
                 autocomplete="off"
               />
               <button type="button" class="clear-search-btn" id="clear-search-btn" aria-label="検索語をクリア">&times;</button>
@@ -166,9 +167,9 @@
         </div>
 
         <div class="catalog-meta-bar">
-          <div class="result-count" id="catalog-result-count">全 <strong>32</strong> 社を表示中</div>
+          <div class="result-count" id="catalog-result-count">全 <strong>64</strong> 社を表示中</div>
           <div class="embed-policy-note">
-            <span>映像・資料：すべて企業公式YouTube埋め込み＆公式サイト沿革リンクを使用</span>
+            <span>ロゴ・映像：公式ロゴ埋め込み（Wikimedia Commons 等）＆公式YouTube映像・公式沿革リンクを収録</span>
           </div>
         </div>
 
@@ -184,11 +185,11 @@
         <div class="timeline-toolbar">
           <div class="timeline-heading-group">
             <h2>時代横断 企業歴史年表</h2>
-            <p>飛鳥時代の宮大工から現代のAI半導体企業まで、同じ時代にどの会社が生まれ革新を起こしたかを一望できます。</p>
+            <p>飛鳥時代の宮大工から現代のAI半導体・EV企業まで、同じ時代にどの会社が生まれ革新を起こしたかを一望できます。</p>
           </div>
           <div class="chip-list" role="group" aria-label="年表表示切替">
             <button type="button" class="filter-chip is-active" id="tl-mode-founding" data-tl-mode="founding">
-              創業年のみ（32社）
+              創業年のみ（64社）
             </button>
             <button type="button" class="filter-chip" id="tl-mode-milestones" data-tl-mode="milestones">
               歴史的転換点も含める
@@ -394,14 +395,35 @@
   <footer class="site-footer">
     <div class="container footer-inner">
       <div class="footer-brand">
-        <strong>企業歴史図鑑 — Company History Archive</strong>
+        <div class="footer-brand-row">
+          <strong>企業歴史図鑑 — Company History Archive</strong>
+          <span class="footer-visitors" id="footer-visitors" hidden>
+            <svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M13.5 16.5v-1.2a3 3 0 0 0-3-3h-5a3 3 0 0 0-3 3v1.2" />
+              <circle cx="8" cy="6.8" r="2.8" />
+              <path d="M17.5 16.5v-1.2a3 3 0 0 0-2.1-2.85" />
+              <path d="M13.2 4.15a2.8 2.8 0 0 1 0 5.3" />
+            </svg>
+            <span>来訪者数</span>
+            <span class="footer-visitors-count" id="footer-visitors-count"></span>
+          </span>
+        </div>
         <p class="footer-policy">
-          ※ 各社の歴史記述は公開されている公式沿革・社史資料をもとに構成しています。著作権および各社の権利に配慮し、企業ロゴ・写真の無断転載は行わず、映像は各企業公式YouTubeチャンネルの公式埋め込み（youtube-nocookie.com）のみを利用しています。
+          ※ 各社の歴史記述は公開されている公式沿革・社史資料をもとに構成しています。各企業のロゴ・商標は各権利者に帰属し、Wikimedia Commons / Simple Icons 等を通じた参照埋め込み表示を使用しています。映像は各企業公式YouTubeチャンネルの公式埋め込み（youtube-nocookie.com）のみを利用しています。
         </p>
       </div>
       <div class="footer-links">
         <button type="button" class="footer-link-btn" id="footer-license-btn" data-open-license>広告非表示</button>
-        <a href="https://hisator-notebook.com/" target="_blank" rel="sponsored noopener noreferrer">HisatorNotebook</a>
+        <a
+          class="footer-ad"
+          id="footer-hisator-link"
+          href="https://hisator-notebook.com/"
+          target="_blank"
+          rel="sponsored noopener noreferrer"
+        >
+          <img class="footer-ad-logo" src="./assets/hisator-logo.webp" width="18" height="18" alt="" decoding="async" />
+          <span>HisatorNotebook</span>
+        </a>
         <a href="https://pg-darksan.github.io/" target="_blank" rel="noopener noreferrer">Darksan アプリ一覧</a>
         <a href="https://github.com/PG-Darksan/company-history" target="_blank" rel="noopener noreferrer">GitHub</a>
       </div>

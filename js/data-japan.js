@@ -1,7 +1,8 @@
-// 日本を代表する有名企業・老舗企業 16社の歴史データ
+// 日本を代表する有名企業・老舗企業 32社の歴史データ
 // 動画はすべて各企業公式YouTubeチャンネルによる公式埋め込み（検証済みID）のみを使用。
+import { JAPAN_COMPANIES_MORE } from "./data-japan-more.js";
 
-export const JAPAN_COMPANIES = [
+const JAPAN_COMPANIES_BASE = [
   {
     id: "kongogumi",
     name: "金剛組",
@@ -884,3 +885,6 @@ export const JAPAN_COMPANIES = [
     }
   }
 ];
+
+export const JAPAN_COMPANIES = [...JAPAN_COMPANIES_BASE, ...JAPAN_COMPANIES_MORE];
+

@@ -5,8 +5,8 @@
   // Ad-free via HisatorNotebook: a user enters their HisatorNotebook "User ID (UID)".
   // The HisatorNotebook server answers whether that UID is on Pro or higher (Pro / Max) or is a signed-in Free account
   // via GET /adfree?uid=... -> { adFree, plan }. Nothing else about the account is returned.
-  // Uses the same storage key and record format as Trivia / Study Atlas / Furusato / IT-lab so one registration
-  // covers all apps hosted on the same origin (pg-darksan.github.io).
+  // Uses the same storage key and record format as Trivia (trivia.hisator-notebook.com) / Furusato / IT-lab
+  // hosted under hisator-notebook.com subdomains.
   const ADFREE_ENDPOINT = "https://api.hisator-notebook.com/adfree";
   const ADFREE_STORAGE_KEY = "trivia-lab.adfree-uid.v1";
   const AD_SCHEDULE_KEY = "company-history.ad-schedule.v1";

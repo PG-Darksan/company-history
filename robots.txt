@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://company-history.hisator-notebook.com/sitemap.xml

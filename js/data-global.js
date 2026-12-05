@@ -1,7 +1,8 @@
-// 世界を代表する有名企業・歴史的企業 16社の歴史データ
+// 世界を代表する有名企業・歴史的企業 32社の歴史データ
 // 動画はすべて各企業公式YouTubeチャンネルによる公式埋め込み（検証済みID）のみを使用。
+import { GLOBAL_COMPANIES_MORE } from "./data-global-more.js";
 
-export const GLOBAL_COMPANIES = [
+const GLOBAL_COMPANIES_BASE = [
   {
     id: "louisvuitton",
     name: "ルイ・ヴィトン（LVMH）",
@@ -899,3 +900,6 @@ export const GLOBAL_COMPANIES = [
     }
   }
 ];
+
+export const GLOBAL_COMPANIES = [...GLOBAL_COMPANIES_BASE, ...GLOBAL_COMPANIES_MORE];
+

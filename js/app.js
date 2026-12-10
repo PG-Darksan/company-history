@@ -2,9 +2,16 @@ import { JAPAN_COMPANIES } from "./data-japan.js";
 import { GLOBAL_COMPANIES } from "./data-global.js";
 import { QUIZ_QUESTIONS, RELATED_APPS } from "./data-quiz.js";
 import { buildArchivePlateSvg, buildEraSpanSvg } from "./artworks.js";
+import { getCompanyLogoSources } from "./logos.js";
 
 const CURRENT_YEAR = 2026;
 const SAVED_STORAGE_KEY = "company-history.saved.v1";
+
+// Visitor counter (same Abacus API & daily-once pattern as trivia.hisator-notebook.com)
+const VISITOR_API = "https://abacus.jasoncameron.dev";
+const VISITOR_COUNTER = "company-history-hisator-notebook/visitors";
+const VISITOR_COUNT_OFFSET = 0;
+const VISITOR_DAY_KEY = "company-history.visitor-day";
 
 const ALL_COMPANIES = [...JAPAN_COMPANIES, ...GLOBAL_COMPANIES];
 const COMPANY_MAP = new Map(ALL_COMPANIES.map((c) => [c.id, c]));
@@ -61,6 +68,7 @@ const dom = {
   savedFilterBtn: document.getElementById("saved-filter-btn"),
   savedCountBadge: document.getElementById("saved-count-badge"),
   statTotal: document.getElementById("stat-total-companies"),
+  statRegionSplit: document.getElementById("stat-region-split"),
   statVideos: document.getElementById("stat-official-videos"),
   statQuiz: document.getElementById("stat-quiz-count"),
 
@@ -73,6 +81,7 @@ const dom = {
   companiesGrid: document.getElementById("companies-grid"),
 
   tlModeBtns: Array.from(document.querySelectorAll("[data-tl-mode]")),
+  tlModeFounding: document.getElementById("tl-mode-founding"),
   timelineContainer: document.getElementById("timeline-container"),
 
   quizModeBtns: Array.from(document.querySelectorAll("[data-quiz-mode]")),
@@ -91,6 +100,8 @@ const dom = {
   creatorAppsGrid: document.getElementById("creator-apps-grid"),
   inlineHisatorBanner: document.getElementById("inline-hisator-banner"),
   footerLicenseBtn: document.getElementById("footer-license-btn"),
+  footerVisitors: document.getElementById("footer-visitors"),
+  footerVisitorsCount: document.getElementById("footer-visitors-count"),
   adFreeDialog: document.getElementById("dialog-adfree"),
   adFreeDialogBody: document.getElementById("adfree-dialog-body"),
 
@@ -296,44 +307,105 @@ function computeFilteredCompanies() {
   return list;
 }
 
+function attachLogoFallbacks(root) {
+  if (!root) return;
+  root.querySelectorAll("img[data-logo-urls]").forEach((img) => {
+    // 読み込み先が変わったら、カードの出典の表示も合わせる
+    const setSourceLabel = (text) => {
+      const label = img.closest(".card-media")?.querySelector(".card-logo-source");
+      if (label) label.textContent = text;
+    };
+    img.addEventListener("error", () => {
+      let urls = [];
+      try {
+        urls = JSON.parse(img.dataset.logoUrls || "[]");
+      } catch (_) {
+        urls = [];
+      }
+      const nextIdx = Number(img.dataset.logoIdx || "0") + 1;
+      if (nextIdx < urls.length && urls[nextIdx]) {
+        img.dataset.logoIdx = String(nextIdx);
+        img.src = urls[nextIdx];
+        if (urls[nextIdx].includes("google.com/s2/favicons")) {
+          img.classList.add("is-favicon-fallback");
+          setSourceLabel("Google ファビコン");
+        } else if (urls[nextIdx].includes("cdn.simpleicons.org")) {
+          setSourceLabel("Simple Icons");
+        }
+        return;
+      }
+
+      const company = COMPANY_MAP.get(img.dataset.fallbackCompany);
+      if (!company) return;
+      if (img.dataset.fallbackMode === "reader") {
+        const badge = document.createElement("span");
+        badge.className = "reader-logo-monogram";
+        badge.textContent = company.name.slice(0, 2);
+        img.replaceWith(badge);
+        return;
+      }
+      setSourceLabel("自作の図版");
+      const stage = img.closest(".card-logo-stage");
+      const wrapper = document.createElement("div");
+      wrapper.innerHTML = buildArchivePlateSvg(company);
+      const svg = wrapper.firstElementChild;
+      if (svg && stage) stage.replaceWith(svg);
+      else if (svg) img.replaceWith(svg);
+    });
+  });
+}
+
 function buildCompanyCardHtml(company) {
   const age = Math.max(1, CURRENT_YEAR - company.foundedYear);
   const hasVideo = Boolean(company.officialVideo && company.officialVideo.videoId);
   const isSaved = state.savedIds.has(company.id);
+  const logo = getCompanyLogoSources(company);
 
-  const mediaVisual = hasVideo
-    ? `<img
-         class="card-thumb"
-         src="${getYoutubeThumbUrl(company.officialVideo.videoId)}"
-         alt="${escapeHtml(company.name)} 公式映像サムネイル"
-         loading="lazy"
-         decoding="async"
-         data-fallback-company="${escapeHtml(company.id)}"
-       />`
-    : buildArchivePlateSvg(company);
+  const logoVisual =
+    logo.urls.length > 0
+      ? `
+        <div class="card-logo-stage">
+          <img
+            class="card-logo-img"
+            src="${escapeHtml(logo.urls[0])}"
+            alt="${escapeHtml(company.name)} 公式ロゴ"
+            loading="lazy"
+            decoding="async"
+            referrerpolicy="no-referrer"
+            data-logo-urls="${escapeHtml(JSON.stringify(logo.urls))}"
+            data-logo-idx="0"
+            data-fallback-company="${escapeHtml(company.id)}"
+          />
+        </div>
+      `
+      : buildArchivePlateSvg(company);
 
   return `
     <button
       type="button"
       class="company-card"
+      style="--company-brand: ${escapeHtml(logo.brandHex)};"
       data-company-id="${escapeHtml(company.id)}"
       id="company-card-${escapeHtml(company.id)}"
       aria-label="${escapeHtml(company.name)}（${company.foundedYear}年創業）の歴史を読む"
     >
-      <div class="card-media">
-        ${mediaVisual}
-        <div class="card-media-scrim" aria-hidden="true"></div>
-        <span class="card-year-tag">EST. ${escapeHtml(company.foundedYear)}</span>
-        <div class="card-media-badges">
-          ${
-            hasVideo
-              ? `<span class="card-video-badge">▶ 公式映像</span>`
-              : `<span class="card-official-badge">公式沿革</span>`
-          }
-          ${isSaved ? `<span class="card-official-badge">★ 保存済</span>` : ""}
+      <div class="card-media card-media--logo">
+        <span class="card-brand-accent" aria-hidden="true"></span>
+        <div class="card-media-top">
+          <span class="card-year-tag">EST. ${escapeHtml(company.foundedYear)}</span>
+          <div class="card-media-badges">
+            ${
+              hasVideo
+                ? `<span class="card-video-badge">▶ 公式映像</span>`
+                : `<span class="card-official-badge">公式沿革</span>`
+            }
+            ${isSaved ? `<span class="card-saved-badge">★ 保存済</span>` : ""}
+          </div>
         </div>
-        <div class="card-origin-overlay">
-          <span>${escapeHtml(company.country)} · ${escapeHtml(company.categoryLabel)}</span>
+        ${logoVisual}
+        <div class="card-media-foot">
+          <span class="card-origin-chip">${escapeHtml(company.country)} · ${escapeHtml(company.categoryLabel)}</span>
+          <span class="card-logo-source">${escapeHtml(logo.source)}</span>
         </div>
       </div>
 
@@ -377,22 +449,7 @@ function renderCatalog() {
   }
 
   dom.companiesGrid.innerHTML = list.map(buildCompanyCardHtml).join("");
-
-  // Attach fallback to SVG archive plate if a YouTube thumbnail ever fails to load
-  dom.companiesGrid.querySelectorAll("img[data-fallback-company]").forEach((img) => {
-    img.addEventListener(
-      "error",
-      () => {
-        const company = COMPANY_MAP.get(img.dataset.fallbackCompany);
-        if (!company || !img.parentElement) return;
-        const wrapper = document.createElement("div");
-        wrapper.innerHTML = buildArchivePlateSvg(company);
-        const svg = wrapper.firstElementChild;
-        if (svg) img.replaceWith(svg);
-      },
-      { once: true }
-    );
-  });
+  attachLogoFallbacks(dom.companiesGrid);
 }
 
 function resetFilters() {
@@ -523,12 +580,29 @@ function openCompanyReader(companyId, options = {}) {
     (other) => other.id !== company.id && (other.category === company.category || other.era === company.era)
   ).slice(0, 4);
 
+  const logo = getCompanyLogoSources(company);
+
   dom.readerBody.innerHTML = `
-    <div class="reader-hero">
-      <div class="reader-year-monument">
-        <small>FOUNDED</small>
-        <strong>${escapeHtml(company.foundedYear)}</strong>
-        <span>創業 ${age.toLocaleString("ja-JP")} 年</span>
+    <div class="reader-hero" style="--company-brand: ${escapeHtml(logo.brandHex)};">
+      <div class="reader-hero-side">
+        <div class="reader-logo-frame">
+          <img
+            class="reader-logo-img"
+            src="${escapeHtml(logo.urls[0] || "")}"
+            alt="${escapeHtml(company.name)} 公式ロゴ"
+            decoding="async"
+            referrerpolicy="no-referrer"
+            data-logo-urls="${escapeHtml(JSON.stringify(logo.urls))}"
+            data-logo-idx="0"
+            data-fallback-company="${escapeHtml(company.id)}"
+            data-fallback-mode="reader"
+          />
+        </div>
+        <div class="reader-year-monument">
+          <small>FOUNDED</small>
+          <strong>${escapeHtml(company.foundedYear)}</strong>
+          <span>創業 ${age.toLocaleString("ja-JP")} 年</span>
+        </div>
       </div>
       <div>
         <h2 class="reader-title" id="reader-title">${escapeHtml(company.name)}</h2>
@@ -645,6 +719,8 @@ function openCompanyReader(companyId, options = {}) {
         : ""
     }
   `;
+
+  attachLogoFallbacks(dom.readerBody);
 
   // Bind lazy YouTube embed play button
   const playBtn = document.getElementById("reader-video-play-btn");
@@ -1024,7 +1100,7 @@ function applyLicenseUi() {
 
   if (dom.inlineHisatorBanner) dom.inlineHisatorBanner.hidden = adFree;
   if (dom.footerLicenseBtn) {
-    dom.footerLicenseBtn.textContent = adFree ? "広告非表示（登録済）" : "広告非表示";
+    dom.footerLicenseBtn.textContent = adFree ? `広告非表示（${status.plan.toUpperCase()}）` : "広告非表示";
   }
 
   if (activeOverlayName === "adfree") {
@@ -1397,12 +1473,83 @@ function bindEvents() {
   window.addEventListener("hashchange", syncFromHash);
 }
 
+// ==========================================================================
+// Visitor Counter (Footer — same Abacus API pattern as Trivia)
+// ==========================================================================
+
+let visitorCount = null;
+
+function renderVisitorCount() {
+  if (!dom.footerVisitors || !dom.footerVisitorsCount) return;
+  if (visitorCount === null) {
+    dom.footerVisitors.hidden = true;
+    return;
+  }
+  let text;
+  try {
+    text = visitorCount.toLocaleString("ja-JP");
+  } catch (_) {
+    text = String(visitorCount);
+  }
+  dom.footerVisitorsCount.textContent = text;
+  dom.footerVisitors.hidden = false;
+}
+
+// Counts this browser once per day (later visits that day only read the total).
+// If the counter can't be reached (offline, file://, blocked) it simply stays hidden.
+function loadVisitorCount() {
+  if (!dom.footerVisitors || typeof window.fetch !== "function") return;
+  if (!/^https?:$/.test(window.location.protocol)) return;
+
+  const now = new Date();
+  const today = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+  let lastDay = null;
+  try {
+    lastDay = window.localStorage.getItem(VISITOR_DAY_KEY);
+  } catch (_) {
+    lastDay = null;
+  }
+
+  const alreadyCounted = lastDay === today;
+  const url = `${VISITOR_API}${alreadyCounted ? "/get/" : "/hit/"}${VISITOR_COUNTER}`;
+  const controller = typeof AbortController === "function" ? new AbortController() : null;
+  const timer = controller ? window.setTimeout(() => controller.abort(), 8000) : 0;
+
+  window
+    .fetch(url, { cache: "no-store", credentials: "omit", signal: controller ? controller.signal : undefined })
+    .then((res) => (res.ok ? res.json() : null))
+    .then((data) => {
+      const raw = data ? (data.value !== undefined ? data.value : data.count) : undefined;
+      const n = Number(raw);
+      if (raw === undefined || raw === null || !Number.isFinite(n) || n < 0) return;
+      if (!alreadyCounted) {
+        try {
+          window.localStorage.setItem(VISITOR_DAY_KEY, today);
+        } catch (_) {
+          // ignore (private mode etc.)
+        }
+      }
+      visitorCount = Math.floor(n) + VISITOR_COUNT_OFFSET;
+      renderVisitorCount();
+    })
+    .catch(() => {})
+    .then(() => {
+      if (timer) window.clearTimeout(timer);
+    });
+}
+
 function init() {
   // Update dynamic stats
   const videoCount = ALL_COMPANIES.filter((c) => c.officialVideo && c.officialVideo.videoId).length;
   if (dom.statTotal) dom.statTotal.textContent = `${ALL_COMPANIES.length}社`;
+  if (dom.statRegionSplit) {
+    dom.statRegionSplit.textContent = `日本${JAPAN_COMPANIES.length}社・世界${GLOBAL_COMPANIES.length}社`;
+  }
   if (dom.statVideos) dom.statVideos.textContent = `${videoCount}本`;
   if (dom.statQuiz) dom.statQuiz.textContent = `${QUIZ_QUESTIONS.length}問`;
+  if (dom.tlModeFounding) {
+    dom.tlModeFounding.textContent = `創業年のみ（${ALL_COMPANIES.length}社）`;
+  }
 
   renderCategoryChips();
   updateFilterChipStates();
@@ -1417,6 +1564,7 @@ function init() {
     licenseApi.onChange(() => applyLicenseUi());
   }
 
+  loadVisitorCount();
   syncFromHash();
 }
 

@@ -1520,6 +1520,26 @@ a {
   border-radius: 10px;
 }
 
+.reader-logo-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.reader-logo-credit {
+  margin: 0;
+  font-size: 0.66rem;
+  line-height: 1.45;
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+
+.reader-logo-credit a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .reader-logo-monogram {
   font-family: var(--font-serif);
   font-size: 1.4rem;
@@ -2833,8 +2853,13 @@ a {
     align-items: stretch;
   }
 
-  .reader-logo-frame {
+  .reader-logo-block {
     flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .reader-logo-frame {
+    flex: none;
     height: 70px;
   }
 

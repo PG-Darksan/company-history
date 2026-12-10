@@ -2,7 +2,7 @@ import { JAPAN_COMPANIES } from "./data-japan.js";
 import { GLOBAL_COMPANIES } from "./data-global.js";
 import { QUIZ_QUESTIONS, RELATED_APPS } from "./data-quiz.js";
 import { buildArchivePlateSvg, buildEraSpanSvg } from "./artworks.js";
-import { getCompanyLogoSources } from "./logos.js";
+import { getCompanyLogoSources, logoSourceLabel, logoCreditText } from "./logos.js";
 
 const CURRENT_YEAR = 2026;
 const SAVED_STORAGE_KEY = "company-history.saved.v1";
@@ -310,10 +310,19 @@ function computeFilteredCompanies() {
 function attachLogoFallbacks(root) {
   if (!root) return;
   root.querySelectorAll("img[data-logo-urls]").forEach((img) => {
-    // 読み込み先が変わったら、カードの出典の表示も合わせる
-    const setSourceLabel = (text) => {
+    // 読み込み先が変わったら、カードの出典と詳細画面のクレジットも合わせる
+    const setSourceLabel = (text, title = "") => {
       const label = img.closest(".card-media")?.querySelector(".card-logo-source");
-      if (label) label.textContent = text;
+      if (!label) return;
+      label.textContent = text;
+      if (title) label.title = title;
+      else label.removeAttribute("title");
+    };
+    const setReaderCredit = (src) => {
+      const credit = img.closest(".reader-logo-block")?.querySelector(".reader-logo-credit");
+      if (!credit) return;
+      if (src) credit.innerHTML = buildLogoCreditHtml(src);
+      else credit.remove();
     };
     img.addEventListener("error", () => {
       let urls = [];
@@ -326,11 +335,11 @@ function attachLogoFallbacks(root) {
       if (nextIdx < urls.length && urls[nextIdx]) {
         img.dataset.logoIdx = String(nextIdx);
         img.src = urls[nextIdx];
-        if (urls[nextIdx].includes("google.com/s2/favicons")) {
-          img.classList.add("is-favicon-fallback");
-          setSourceLabel("Google ファビコン");
-        } else if (urls[nextIdx].includes("cdn.simpleicons.org")) {
-          setSourceLabel("Simple Icons");
+        const owner = COMPANY_MAP.get(img.dataset.fallbackCompany);
+        const src = owner ? getCompanyLogoSources(owner).sources[nextIdx] : null;
+        if (src) {
+          setSourceLabel(logoSourceLabel(src), logoCreditText(src));
+          setReaderCredit(src);
         }
         return;
       }
@@ -338,6 +347,7 @@ function attachLogoFallbacks(root) {
       const company = COMPANY_MAP.get(img.dataset.fallbackCompany);
       if (!company) return;
       if (img.dataset.fallbackMode === "reader") {
+        setReaderCredit(null);
         const badge = document.createElement("span");
         badge.className = "reader-logo-monogram";
         badge.textContent = company.name.slice(0, 2);
@@ -355,6 +365,18 @@ function attachLogoFallbacks(root) {
   });
 }
 
+// 詳細画面のロゴのクレジット (出典・ライセンス・作者)
+function buildLogoCreditHtml(src) {
+  const link = (href, text) =>
+    href
+      ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(text)}</a>`
+      : escapeHtml(text);
+  const parts = [link(src.page, src.site)];
+  if (src.license) parts.push(link(src.licenseUrl, src.license));
+  if (src.author) parts.push(`作者 ${escapeHtml(src.author)}`);
+  return `ロゴ: ${parts.join(" · ")}`;
+}
+
 function buildCompanyCardHtml(company) {
   const age = Math.max(1, CURRENT_YEAR - company.foundedYear);
   const hasVideo = Boolean(company.officialVideo && company.officialVideo.videoId);
@@ -368,7 +390,7 @@ function buildCompanyCardHtml(company) {
           <img
             class="card-logo-img"
             src="${escapeHtml(logo.urls[0])}"
-            alt="${escapeHtml(company.name)} 公式ロゴ"
+            alt="${escapeHtml(company.name)} のロゴ"
             loading="lazy"
             decoding="async"
             referrerpolicy="no-referrer"
@@ -405,7 +427,9 @@ function buildCompanyCardHtml(company) {
         ${logoVisual}
         <div class="card-media-foot">
           <span class="card-origin-chip">${escapeHtml(company.country)} · ${escapeHtml(company.categoryLabel)}</span>
-          <span class="card-logo-source">${escapeHtml(logo.source)}</span>
+          <span class="card-logo-source"${
+            logo.sources[0] ? ` title="${escapeHtml(logoCreditText(logo.sources[0]))}"` : ""
+          }>${escapeHtml(logo.source)}</span>
         </div>
       </div>
 
@@ -585,11 +609,12 @@ function openCompanyReader(companyId, options = {}) {
   dom.readerBody.innerHTML = `
     <div class="reader-hero" style="--company-brand: ${escapeHtml(logo.brandHex)};">
       <div class="reader-hero-side">
+        <div class="reader-logo-block">
         <div class="reader-logo-frame">
           <img
             class="reader-logo-img"
             src="${escapeHtml(logo.urls[0] || "")}"
-            alt="${escapeHtml(company.name)} 公式ロゴ"
+            alt="${escapeHtml(company.name)} のロゴ"
             decoding="async"
             referrerpolicy="no-referrer"
             data-logo-urls="${escapeHtml(JSON.stringify(logo.urls))}"
@@ -597,6 +622,8 @@ function openCompanyReader(companyId, options = {}) {
             data-fallback-company="${escapeHtml(company.id)}"
             data-fallback-mode="reader"
           />
+        </div>
+        ${logo.sources[0] ? `<p class="reader-logo-credit">${buildLogoCreditHtml(logo.sources[0])}</p>` : ""}
         </div>
         <div class="reader-year-monument">
           <small>FOUNDED</small>

@@ -1,5 +1,8 @@
-// 全64社の企業公式ロゴ埋め込み参照マップ
-// 各社のロゴ・商標は各権利者に帰属します。ローカルへ複製せず、Wikimedia Commons / Simple Icons / 公式ファビコンAPI 経由の参照表示のみを行います。
+// 全64社のロゴの参照先
+// ロゴ・商標は各社に帰属。画像は複製せず Wikimedia Commons / Simple Icons から参照表示。作者・ライセンスは logo-credits.js
+import { LOGO_CREDITS } from "./logo-credits.js";
+
+const SIMPLE_ICONS_LICENSE = { license: "CC0 1.0", short: "CC0", licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/" };
 
 export const COMPANY_LOGOS = {
   // === 日本企業 32社 ===
@@ -425,34 +428,55 @@ export const COMPANY_LOGOS = {
 };
 
 /**
- * 企業ロゴの多段フォールバックURLリストを返す
- * 1. Wikimedia Commons 等の公式カラーロゴ（SVG/PNG）
- * 2. Simple Icons CDN（対応ブランドのみ）
- * 3. Google S2 Favicon API（公式ドメイン128pxアイコン）
+ * 企業ロゴの参照先を読み込む順に返す (読めない時は次へ、全部だめなら自作の図版)
+ * 1. Wikimedia Commons のロゴ (作者・ライセンスは logo-credits.js)
+ * 2. Simple Icons (CC0 1.0、対応ブランドのみ)
+ * 出所の分からない画像 (Google のファビコン配信など) は使わない
  */
 export function getCompanyLogoSources(company) {
   const entry = COMPANY_LOGOS[company.id];
-  const urls = [];
-  if (entry?.url) urls.push(entry.url);
+  const sources = [];
+  const simpleIconSource = (url, slug) => ({
+    url,
+    site: "Simple Icons",
+    author: "",
+    page: `https://simpleicons.org/?q=${encodeURIComponent(slug)}`,
+    ...SIMPLE_ICONS_LICENSE
+  });
+  if (entry?.url) {
+    if (entry.url.includes("cdn.simpleicons.org")) {
+      sources.push(simpleIconSource(entry.url, entry.simpleIcon || company.id));
+    } else {
+      const credit = LOGO_CREDITS[company.id] || {};
+      sources.push({
+        url: entry.url,
+        site: entry.url.includes("upload.wikimedia.org") ? "Wikimedia Commons" : entry.source || "参照",
+        author: credit.author || "",
+        license: credit.license || "",
+        short: credit.short || "",
+        licenseUrl: credit.licenseUrl || "",
+        page: credit.page || ""
+      });
+    }
+  }
   if (entry?.simpleIcon) {
     const siUrl = `https://cdn.simpleicons.org/${entry.simpleIcon}/${entry.brandHex || "17325C"}`;
-    if (!urls.includes(siUrl)) urls.push(siUrl);
-  }
-  const domain = entry?.domain || extractDomain(company.officialHistoryUrl);
-  if (domain) {
-    urls.push(`https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`);
+    if (!sources.some((src) => src.url === siUrl)) sources.push(simpleIconSource(siUrl, entry.simpleIcon));
   }
   return {
-    urls,
+    urls: sources.map((src) => src.url),
+    sources,
     brandHex: entry?.brandHex ? `#${entry.brandHex}` : company.accentColor || "#17325C",
-    source: entry?.source || "公式参照"
+    source: sources[0] ? logoSourceLabel(sources[0]) : "自作の図版"
   };
 }
 
-function extractDomain(url) {
-  try {
-    return new URL(url).hostname;
-  } catch (_) {
-    return "";
-  }
+/** カードに出す短い出典 (例: Wikimedia Commons · PD) */
+export function logoSourceLabel(src) {
+  return src.short ? `${src.site} · ${src.short}` : src.site;
+}
+
+/** 出典の全文 (title 属性用、例: ロゴ: Wikimedia Commons / パブリックドメイン / 作者 Nintendo) */
+export function logoCreditText(src) {
+  return ["ロゴ: " + src.site, src.license, src.author ? "作者 " + src.author : ""].filter(Boolean).join(" / ");
 }

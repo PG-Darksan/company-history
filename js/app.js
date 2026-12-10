@@ -310,6 +310,11 @@ function computeFilteredCompanies() {
 function attachLogoFallbacks(root) {
   if (!root) return;
   root.querySelectorAll("img[data-logo-urls]").forEach((img) => {
+    // 読み込み先が変わったら、カードの出典の表示も合わせる
+    const setSourceLabel = (text) => {
+      const label = img.closest(".card-media")?.querySelector(".card-logo-source");
+      if (label) label.textContent = text;
+    };
     img.addEventListener("error", () => {
       let urls = [];
       try {
@@ -323,6 +328,9 @@ function attachLogoFallbacks(root) {
         img.src = urls[nextIdx];
         if (urls[nextIdx].includes("google.com/s2/favicons")) {
           img.classList.add("is-favicon-fallback");
+          setSourceLabel("Google ファビコン");
+        } else if (urls[nextIdx].includes("cdn.simpleicons.org")) {
+          setSourceLabel("Simple Icons");
         }
         return;
       }
@@ -336,6 +344,7 @@ function attachLogoFallbacks(root) {
         img.replaceWith(badge);
         return;
       }
+      setSourceLabel("自作の図版");
       const stage = img.closest(".card-logo-stage");
       const wrapper = document.createElement("div");
       wrapper.innerHTML = buildArchivePlateSvg(company);

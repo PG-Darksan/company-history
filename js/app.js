@@ -99,13 +99,9 @@ const dom = {
 
   creatorAppsGrid: document.getElementById("creator-apps-grid"),
   inlineHisatorBanner: document.getElementById("inline-hisator-banner"),
-  headerAdBtn: document.getElementById("header-ad-btn"),
   footerLicenseBtn: document.getElementById("footer-license-btn"),
   footerVisitors: document.getElementById("footer-visitors"),
   footerVisitorsCount: document.getElementById("footer-visitors-count"),
-  adDialog: document.getElementById("dialog-ad-popup"),
-  adPopupLicenseBtn: document.getElementById("ad-popup-license-btn"),
-  adPopupDismissBtn: document.getElementById("ad-popup-dismiss-btn"),
   adFreeDialog: document.getElementById("dialog-adfree"),
   adFreeDialogBody: document.getElementById("adfree-dialog-body"),
 
@@ -432,7 +428,7 @@ function renderCatalog() {
     dom.companiesGrid.innerHTML = `
       <div class="empty-state">
         <h3>該当する企業が見つかりませんでした</h3>
-        <p>検索キーワードや地域・業種フィルタの条件を変更してお試しください。</p>
+        <p>検索語や地域・業種フィルタを変更</p>
         <button type="button" class="reset-filters-btn" id="empty-reset-btn">絞り込みをすべて解除</button>
       </div>
     `;
@@ -540,7 +536,7 @@ function renderOfficialMediaSection(company) {
         <div>
           <strong>${escapeHtml(company.officialHistoryLabel)}</strong>
           <p>
-            本企業については著作権保護のため非公式動画や画像の無断転載を行わず、公式サイトの一次資料・年表アーカイブをご案内しています。
+            著作権保護のため非公式の動画・画像は転載せず、公式サイトの一次資料・年表アーカイブを案内
           </p>
         </div>
         <a
@@ -791,7 +787,6 @@ function closeCompanyReader(options = {}) {
     }
   }
 
-  showPendingAdIfAny();
 }
 
 // ==========================================================================
@@ -940,7 +935,7 @@ function renderQuiz() {
       <div class="quiz-summary">
         <div class="quiz-score-big">${qState.score} / ${total}</div>
         <h3 class="quiz-rank-label">${escapeHtml(rank)}</h3>
-        <p>お疲れさまでした！気になった企業の詳細ページで公式映像や年表をチェックしてみましょう。</p>
+        <p>気になった企業は詳細ページで公式映像や年表を確認</p>
         <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
           <button type="button" class="btn btn-primary" id="quiz-retry-btn">もう一度挑戦する</button>
           <button type="button" class="btn btn-secondary" id="quiz-to-catalog-btn">企業一覧を見る</button>
@@ -1078,13 +1073,10 @@ function renderCreatorApps() {
 
 const licenseApi = window.hisatorLicense || null;
 const OVERLAY_DIALOGS = {
-  ad: dom.adDialog,
   adfree: dom.adFreeDialog
 };
 let activeOverlayName = null;
 let overlayOpener = null;
-let currentAdIsPreview = false;
-let pendingAdPopup = false;
 
 function getLicenseStatus() {
   if (licenseApi && typeof licenseApi.getStatus === "function") {
@@ -1097,16 +1089,11 @@ function applyLicenseUi() {
   const status = getLicenseStatus();
   const adFree = status.isAdFree === true;
 
-  if (dom.headerAdBtn) dom.headerAdBtn.hidden = adFree;
   if (dom.inlineHisatorBanner) dom.inlineHisatorBanner.hidden = adFree;
   if (dom.footerLicenseBtn) {
     dom.footerLicenseBtn.textContent = adFree ? `広告非表示（${status.plan.toUpperCase()}）` : "広告非表示";
   }
 
-  if (adFree && activeOverlayName === "ad") {
-    pendingAdPopup = false;
-    closeOverlayDialog({ restoreFocus: true });
-  }
   if (activeOverlayName === "adfree") {
     renderAdFreeDialog();
   }
@@ -1147,15 +1134,15 @@ function renderAdFreeDialog() {
   const desc = document.createElement("p");
   desc.className = "license-status-desc";
   if (lic.isAdFree) {
-    desc.textContent = `HisatorNotebook ${lic.plan.toUpperCase()} の利用者 ID で広告を非表示にしています。ヘッダーの広告ボタン・バナー・画面中央の広告は表示されません。`;
+    desc.textContent = `HisatorNotebook ${lic.plan.toUpperCase()} の利用者 ID で広告を非表示中`;
   } else if (lic.reason === "lapsed") {
     desc.textContent =
-      "登録した利用者 ID をログイン済みのアカウントとして確認できなくなったため、広告表示に戻りました。";
+      "登録した利用者 ID をログイン済みアカウントと確認できないため、広告表示に戻した";
   } else if (lic.reason === "unverified") {
-    desc.textContent = "オフライン猶予期間を超えたため再確認が必要です。インターネット接続後に再度登録してください。";
+    desc.textContent = "オフライン猶予期間を超えたため再確認が必要。接続後に再登録";
   } else {
     desc.textContent =
-      "HisatorNotebook にログインしている方（Free プラン含む）は、利用者 ID (UID) を登録すると本サイトの広告がすべて非表示になります。";
+      "HisatorNotebook にログイン済み（Free プラン含む）なら、利用者 ID (UID) の登録で広告を非表示にできる";
   }
 
   statusBox.appendChild(head);
@@ -1173,35 +1160,7 @@ function renderAdFreeDialog() {
     liChecked.textContent = `最終確認：${formatDateTime(lic.verifiedAt)}`;
     metaList.appendChild(liChecked);
   }
-  if (!lic.isAdFree && licenseApi) {
-    const nextAt = licenseApi.getNextAdAt();
-    if (nextAt) {
-      const mins = Math.max(0, Math.ceil((nextAt - Date.now()) / 60000));
-      const liNext = document.createElement("li");
-      liNext.id = "license-next-ad-info";
-      liNext.textContent =
-        mins === 0
-          ? "次回の広告：間もなく画面中央に表示されます（30分に1回）"
-          : `次回の広告まで：約 ${mins} 分（30分に1回、画面中央に表示）`;
-      metaList.appendChild(liNext);
-    }
-  }
   if (metaList.children.length > 0) statusBox.appendChild(metaList);
-
-  if (!lic.isAdFree && licenseApi) {
-    const previewWrap = document.createElement("div");
-    previewWrap.className = "adfree-preview-wrap";
-    const previewBtn = document.createElement("button");
-    previewBtn.type = "button";
-    previewBtn.className = "ad-btn ad-btn-secondary ad-btn-sm";
-    previewBtn.id = "ad-preview-btn";
-    previewBtn.textContent = "画面中央の広告をプレビュー";
-    previewBtn.addEventListener("click", () => {
-      licenseApi.triggerAdPreview();
-    });
-    previewWrap.appendChild(previewBtn);
-    statusBox.appendChild(previewWrap);
-  }
 
   body.appendChild(statusBox);
 
@@ -1243,7 +1202,7 @@ function renderAdFreeDialog() {
     const uidHint = document.createElement("span");
     uidHint.className = "adfree-hint";
     uidHint.textContent =
-      "HisatorNotebook の設定 →「Google アカウント」にある「利用者 ID (UID)」をコピーして貼り付けてください。";
+      "HisatorNotebook の設定 →「Google アカウント」の「利用者 ID (UID)」をコピーして貼り付け";
 
     uidField.appendChild(uidLabel);
     uidField.appendChild(uidInput);
@@ -1260,13 +1219,13 @@ function renderAdFreeDialog() {
     form.appendChild(verifyBtn);
 
     const errorMessages = {
-      empty: "利用者 ID (UID) を入力してください。",
-      format: "利用者 ID の形式が正しくありません。HisatorNotebook からコピーした ID をそのまま貼り付けてください。",
+      empty: "利用者 ID (UID) を入力",
+      format: "利用者 ID の形式が不正。HisatorNotebook からコピーした ID をそのまま貼り付け",
       "not-pro":
-        "この利用者 ID はログイン済みのアカウントではありません。HisatorNotebook の設定 →「Google アカウント」でログインしてから、表示される利用者 ID を入力してください。",
-      "rate-limit": "確認の回数が多すぎます。1分ほど待ってから再度お試しください。",
-      storage: "ブラウザの保存領域が利用できないため、登録できません。",
-      network: "確認できませんでした。インターネット接続を確認して、しばらくしてから再度お試しください。"
+        "ログイン済みアカウントの利用者 ID ではない。HisatorNotebook の設定 →「Google アカウント」でログインし、表示された利用者 ID を入力",
+      "rate-limit": "確認回数の上限超過。1分ほど待って再試行",
+      storage: "ブラウザの保存領域を使えないため登録不可",
+      network: "確認できなかった。接続を確認して、しばらくして再試行"
     };
 
     form.addEventListener("submit", async (ev) => {
@@ -1286,7 +1245,7 @@ function renderAdFreeDialog() {
         return;
       }
       if (activeOverlayName === "adfree") {
-        const successText = `HisatorNotebook ${res.status.plan.toUpperCase()} を確認しました！広告を非表示にしました。`;
+        const successText = `HisatorNotebook ${res.status.plan.toUpperCase()} を確認。広告を非表示にした`;
         body.appendChild(feedbackP);
         setMessage("success", successText);
       }
@@ -1309,11 +1268,6 @@ function openOverlayDialog(name, openerEl) {
         inheritedOpener = overlayOpener;
       }
       prevOverlay.hidden = true;
-    }
-    if (prevName === "ad") {
-      const wasPreview = currentAdIsPreview;
-      currentAdIsPreview = false;
-      if (!wasPreview && licenseApi) licenseApi.recordAdDismissed();
     }
   }
 
@@ -1338,53 +1292,8 @@ function closeOverlayDialog(options = {}) {
   activeOverlayName = null;
   overlayOpener = null;
 
-  if (closingName === "ad") {
-    const wasPreview = currentAdIsPreview;
-    currentAdIsPreview = false;
-    if (!wasPreview && licenseApi) licenseApi.recordAdDismissed();
-  }
-
   if (restoreFocus && opener && document.contains(opener) && opener.offsetParent !== null) {
     opener.focus({ preventScroll: true });
-  }
-
-  if (closingName !== "ad" && pendingAdPopup && !options.suppressPendingAd && !state.activeCompanyId) {
-    pendingAdPopup = false;
-    if (!getLicenseStatus().isAdFree) {
-      showAdPopupDialog({ preview: false });
-    }
-  }
-}
-
-function showAdPopupDialog(options = {}) {
-  const preview = Boolean(options.preview);
-  const manual = Boolean(options.manual);
-  if (!preview && !manual && getLicenseStatus().isAdFree) return;
-
-  // Don't interrupt while the user is actively reading a company sheet or another dialog
-  if (!preview && !manual && (state.activeCompanyId || activeOverlayName)) {
-    pendingAdPopup = true;
-    return;
-  }
-
-  currentAdIsPreview = preview;
-  if (dom.adPopupDismissBtn) {
-    dom.adPopupDismissBtn.textContent = preview ? "プレビューを閉じる" : "閉じる（次は30分後）";
-  }
-
-  openOverlayDialog("ad", options.openerEl || null);
-
-  if (!preview && licenseApi) {
-    licenseApi.recordAdShown();
-  }
-}
-
-function showPendingAdIfAny() {
-  if (!pendingAdPopup) return;
-  if (state.activeCompanyId || activeOverlayName) return;
-  pendingAdPopup = false;
-  if (!getLicenseStatus().isAdFree) {
-    showAdPopupDialog({ preview: false });
   }
 }
 
@@ -1510,19 +1419,10 @@ function bindEvents() {
     }
   });
 
-  // HisatorNotebook Ad & License UI controls
-  dom.headerAdBtn?.addEventListener("click", () => {
-    showAdPopupDialog({ manual: true, openerEl: dom.headerAdBtn });
-  });
-
   document.querySelectorAll("[data-open-license]").forEach((btn) => {
     btn.addEventListener("click", () => {
       openOverlayDialog("adfree", btn);
     });
-  });
-
-  dom.adPopupLicenseBtn?.addEventListener("click", () => {
-    openOverlayDialog("adfree", dom.adPopupLicenseBtn);
   });
 
   Object.values(OVERLAY_DIALOGS).forEach((overlay) => {
@@ -1653,9 +1553,6 @@ function init() {
   applyLicenseUi();
   if (licenseApi) {
     licenseApi.onChange(() => applyLicenseUi());
-    licenseApi.setAdTriggerHandler(({ preview }) => {
-      showAdPopupDialog({ preview: Boolean(preview) });
-    });
   }
 
   loadVisitorCount();
